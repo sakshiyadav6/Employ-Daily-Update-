@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Tell browser you only want light mode / light scheme -->
+    <meta name="color-scheme" content="light only">
+    <title>Employee Entry Form</title>
+    <style>
+        /* Ensure page does not respond to dark theme forced by browser */
+        :root {
+            color-scheme: light only;
+        }
+
+        /* Global Styles */
+        body {
+            font-family: 'Arial', sans-serif;
+            background: #f0f4f8;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh; /* allow flexible height */
+            /* remove overflow: hidden so content can scroll if needed */
+            overflow: auto;
+        }
+
+        .container {
+            background: #fff;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            padding: 20px;
+            width: 400px;
+            animation: fadeIn 1s ease-out;
+            box-sizing: border-box;
+        }
+
+        h2 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 5px;
+            color: #555;
+        }
+
+        input[type="text"],
+        input[type="number"],
+        input[type="time"],
+        input[type="date"] {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            box-sizing: border-box;
+            transition: border-color 0.3s;
+            background: #fff; /* ensure white background in inputs */
+            color: #000;       /* black text in inputs */
+        }
+
+        input[type="text"]:focus,
+        input[type="number"]:focus,
+        input[type="time"]:focus,
+        input[type="date"]:focus {
+            border-color: #007bff;
+            outline: none;
+        }
+
+        button {
+            width: 100%;
+            padding: 10px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background-color 0.3s;
+            box-sizing: border-box;
+        }
+
+        button:hover {
+            background-color: #0056b3;
+        }
+
+        .entry-list {
+            margin-top: 20px;
+            max-height: 200px;
+            overflow-y: auto;
+            border-top: 2px solid #ddd;
+            padding-top: 10px;
+        }
+
+        .entry-item {
+            background: #f9f9f9;
+            margin-bottom: 10px;
+            padding: 10px;
+            border-radius: 5px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            animation: slideIn 0.5s ease-out;
+        }
+
+        .entry-item span {
+            display: block;
+            font-size: 14px;
+            color: #333;
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(-100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h2>Employee Entry Form</h2>
+        <form id="employeeForm">
+            <div class="form-group">
+                <label for="empName">Employee Name:</label>
+                <input type="text" id="empName" required>
+            </div>
+            <div class="form-group">
+                <label for="date">Date:</label>
+                <input type="date" id="date" required>
+            </div>
+            <div class="form-group">
+                <label for="startTime">Start Time:</label>
+                <input type="time" id="startTime" required>
+            </div>
+            <div class="form-group">
+                <label for="endTime">End Time:</label>
+                <input type="time" id="endTime" required>
+            </div>
+            <div class="form-group">
+                <label for="hourlyRate">Hourly Rate (₹):</label>
+                <input type="number" id="hourlyRate" required>
+            </div>
+            <button type="submit">Add Entry</button>
+        </form>
+
+        <div class="entry-list" id="entryList"></div>
+        <button id="downloadBtn" style="margin-top: 20px; display: none;">Download CSV</button>
+    </div>
+
+    <script>
+        const entries = [];
+
+        document.getElementById('employeeForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const empName = document.getElementById('empName').value;
+            const date = document.getElementById('date').value;
+            const startTime = document.getElementById('startTime').value;
+            const endTime = document.getElementById('endTime').value;
+            const hourlyRate = parseFloat(document.getElementById('hourlyRate').value);
+
+            if (empName && date && startTime && endTime && hourlyRate) {
+                // Calculate hours worked
+                const start = new Date(`1970-01-01T${startTime}:00`);
+                const end = new Date(`1970-01-01T${endTime}:00`);
+                let hoursWorked = (end - start) / 1000 / 60 / 60; // in hours
+
+                // If end time is earlier, assume it's next day
+                if (hoursWorked < 0) {
+                    hoursWorked += 24;
+                }
+
+                const hoursWorkedFixed = hoursWorked.toFixed(2);
+                const totalEarnings = (hoursWorked * hourlyRate).toFixed(2);
+
+                const entry = {
+                    empName,
+                    date,
+                    startTime,
+                    endTime,
+                    hoursWorked: hoursWorkedFixed,
+                    hourlyRate,
+                    totalEarnings
+                };
+                entries.push(entry);
+
+                // Display entry
+                const entryList = document.getElementById('entryList');
+                const entryItem = document.createElement('div');
+                entryItem.classList.add('entry-item');
+                entryItem.innerHTML = `
+                    <span><strong>Name:</strong> ${empName}</span>
+                    <span><strong>Date:</strong> ${date}</span>
+                    <span><strong>Start Time:</strong> ${startTime}</span>
+                    <span><strong>End Time:</strong> ${endTime}</span>
+                    <span><strong>Hours Worked:</strong> ${hoursWorkedFixed}</span>
+                    <span><strong>Hourly Rate:</strong> ₹${hourlyRate}</span>
+                    <span><strong>Total Earnings:</strong> ₹${totalEarnings}</span>
+                `;
+                entryList.appendChild(entryItem);
+
+                // Show download button
+                document.getElementById('downloadBtn').style.display = 'block';
+
+                // Clear form fields
+                document.getElementById('employeeForm').reset();
+            } else {
+                alert('Please fill in all fields.');
+            }
+        });
+
+        document.getElementById('downloadBtn').addEventListener('click', function() {
+            const csvContent = "data:text/csv;charset=utf-8,"
+                + "Employee Name,Date,Start Time,End Time,Hours Worked,Hourly Rate,Total Earnings\n"
+                + entries.map(e => `${e.empName},${e.date},${e.startTime},${e.endTime},${e.hoursWorked},${e.hourlyRate},${e.totalEarnings}`).join("\n");
+
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement('a');
+            link.setAttribute('href', encodedUri);
+            link.setAttribute('download', 'employee_entries.csv');
+            link.click();
+        });
+    </script>
+
+</body>
+</html>
